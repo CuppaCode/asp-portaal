@@ -14,6 +14,7 @@ return new class extends Migration
             $table->string('code')->nullable()->after('name');
         });
 
+        // Backfill a stable code for existing records.
         $categories = DB::table('certificate_categories')->select('id', 'name')->get();
 
         foreach ($categories as $category) {
