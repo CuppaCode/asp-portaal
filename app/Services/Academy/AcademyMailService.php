@@ -116,7 +116,7 @@ class AcademyMailService
                 '[datum training]' => $subject->training_date->format('d-m-Y'),
                 '[locatie]' => $subject->location ?? '',
                 '[opleider]' => $subject->provider_name ?? '',
-                '[uren]' => (string) ($subject->code95_hours ?? ''),
+                '[uren]' => $subject->hasCode95Module() ? (string) $subject->code95_hours : 'geen Code 95-uren',
                 '[datum akkoord]' => $akkoord?->done_at?->format('d-m-Y') ?? '',
                 '[deelnemerslijst]' => $this->listHtml($participants->map(fn ($participant) => $this->driverName($participant->driver))),
                 '[deelnemers met geboortedatum]' => $this->listHtml($participants->map(function ($participant) {
@@ -326,6 +326,9 @@ class AcademyMailService
         }
 
         $this->assertNoPlaceholders($subjectTemplate, $bodyTemplate, self::DRIVER_TAGS);
+
+        // M2 always carries the driver's own card.
+        $attachForm = $attachForm || $template->code === 'M2';
 
         $mailings = collect();
         $failed = [];

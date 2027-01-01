@@ -8,6 +8,7 @@ use App\Models\AcademyTraining;
 use App\Models\Certificate;
 use App\Models\Company;
 use App\Models\User;
+use App\Support\AcademyAccess;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -289,7 +290,7 @@ class AcademyTodoService
     {
         // The menu badge must never break a page.
         try {
-            return (int) Cache::remember(self::CACHE_KEY, 300, fn () => $this->build()['kpis']['overdue']);
+            return (int) Cache::remember(self::CACHE_KEY, 300, fn () => AcademyAccess::shared(fn () => $this->build()['kpis']['overdue']));
         } catch (\Throwable $exception) {
             \Log::error('Academy overdue count failed: ' . $exception->getMessage());
 

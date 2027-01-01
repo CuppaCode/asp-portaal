@@ -46,3 +46,9 @@
 </div>
 
 @endsection
+
+@section('scripts')
+@parent
+@include('admin.academy.partials.code95-script')
+
+@endsection

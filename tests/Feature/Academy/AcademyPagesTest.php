@@ -90,10 +90,9 @@ class AcademyPagesTest extends TestCase
         $this->post(route('admin.academy.items.undo', $item->id))->assertRedirect();
         $this->assertNull($item->fresh()->done_at);
 
-        // Always-required items cannot be set to "n.v.t."
-        $this->from(route('admin.academy.employers.show', $company->id))
-            ->post(route('admin.academy.items.na', $item->id))
-            ->assertSessionHasErrors('item');
+        // Required items can be set to "n.v.t." as well.
+        $this->post(route('admin.academy.items.na', $item->id))->assertSessionHasNoErrors();
+        $this->assertTrue($item->fresh()->not_applicable);
     }
 
     public function test_the_driver_card_page_and_actions(): void
@@ -131,7 +130,7 @@ class AcademyPagesTest extends TestCase
 
         // Add a training that is not yet in Mijn CBR: it must not count.
         $this->post(route('admin.academy.driver-cards.courses.store', $driver->id), [
-            'course_date' => '2026-11-10', 'name' => 'Module', 'type' => 'theory', 'hours' => 7,
+            'course_date' => '2026-11-10', 'name' => 'Module', 'type' => 'theory', 'is_code95' => 1, 'hours' => 7,
         ])->assertRedirect();
         $this->assertDatabaseHas('code95_courses', ['name' => 'Module', 'cbr_registered' => 0]);
 
@@ -164,13 +163,14 @@ class AcademyPagesTest extends TestCase
             'name' => 'Code 95 module',
             'training_date' => now()->subDay()->format('Y-m-d'),
             'provider_type' => 'asp',
+            'is_code95' => 1,
             'code95_hours' => 7,
             'code95_type' => 'practice',
             'is_prevention' => 0,
             'drivers' => [$driver->id],
         ])->assertRedirect();
 
-        $training = AcademyTraining::firstOrFail();
+        $training = AcademyTraining::where('company_id', $company->id)->firstOrFail();
         $participant = $training->participants()->firstOrFail();
 
         $this->get(route('admin.academy.trainings.index'))->assertOk()->assertSee('Code 95 module');
@@ -182,14 +182,14 @@ class AcademyPagesTest extends TestCase
             ->assertSessionHasErrors('participant');
 
         $this->patch(route('admin.academy.trainings.participants.update', [$training->id, $participant->id]), ['attended' => 1])->assertRedirect();
-        $this->assertDatabaseCount('code95_courses', 0);
+        $this->assertDatabaseMissing('code95_courses', ['academy_training_id' => $training->id]);
 
         $this->patch(route('admin.academy.trainings.participants.update', [$training->id, $participant->id]), ['confirm_hours' => 1])->assertRedirect();
         $this->assertDatabaseHas('code95_courses', ['academy_training_id' => $training->id, 'hours' => 7, 'type' => 'practice', 'cbr_registered' => 1]);
 
         // Not-attended removes the hours again.
         $this->patch(route('admin.academy.trainings.participants.update', [$training->id, $participant->id]), ['attended' => 0])->assertRedirect();
-        $this->assertDatabaseCount('code95_courses', 0);
+        $this->assertDatabaseMissing('code95_courses', ['academy_training_id' => $training->id]);
 
         // The training cannot be closed while items are open.
         $this->from(route('admin.academy.trainings.show', $training->id))
@@ -219,12 +219,12 @@ class AcademyPagesTest extends TestCase
 
         $this->get(route('admin.academy.mail.compose', $query))
             ->assertOk()
-            ->assertSee('Start Academy Test BV')
+            ->assertSee('Start Bedrijf A')
             ->assertSee('contact@example.com');
 
         $payload = $query + [
             'to' => 'contact@example.com',
-            'subject' => 'Start Academy Test BV',
+            'subject' => 'Start Bedrijf A',
             'body' => 'Hallo [datum], welkom',
             'checks' => ['placeholders', 'recipients', 'attachment'],
         ];
@@ -257,7 +257,7 @@ class AcademyPagesTest extends TestCase
         $response = $this->get(route('admin.academy.driver-cards.form', $driver->id))->assertOk();
         $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
         $this->assertStringStartsWith('%PDF', $response->getContent());
-        $this->assertStringContainsString('Check-je-papieren-jan-jansen.pdf', $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('Chauffeurskaart-jan-jansen.pdf', $response->headers->get('Content-Disposition'));
 
         // One PDF for all drivers without e-mail, and for those with gaps.
         $this->get(route('admin.academy.employers.forms', [$company->id, 'filter' => 'no_email']))->assertOk();
@@ -265,7 +265,7 @@ class AcademyPagesTest extends TestCase
         $this->get(route('admin.academy.employers.forms', [$company->id, 'filter' => 'all']))->assertOk();
 
         // The form is reachable from the card and the employer page.
-        $this->get(route('admin.academy.driver-cards.edit', $driver->id))->assertSee('Formulier (PDF)');
+        $this->get(route('admin.academy.driver-cards.edit', $driver->id))->assertSee('Chauffeurskaart (PDF)');
     }
 
     public function test_the_personal_form_is_attached_to_the_data_request(): void
@@ -285,7 +285,7 @@ class AcademyPagesTest extends TestCase
         $query = ['template' => 'M2', 'context' => 'employer', 'id' => $company->id, 'item' => $item->id];
 
         // The first steps are open, so the item is locked? It is in step 1 which is always open.
-        $this->get(route('admin.academy.mail.compose', $query))->assertOk()->assertSee('Check je papieren');
+        $this->get(route('admin.academy.mail.compose', $query))->assertOk()->assertSee('chauffeurskaart als pdf');
 
         $this->post(route('admin.academy.mail.send'), $query + [
             'bulk' => 1,
@@ -299,7 +299,7 @@ class AcademyPagesTest extends TestCase
         $mailing = Mailing::where('context_id', $company->id)->firstOrFail();
         $this->assertSame('sent', $mailing->status);
         $this->assertStringContainsString('Hoi Jan', $mailing->body);
-        $this->assertSame(['Check-je-papieren-jan-jansen.pdf'], $mailing->getMedia('attachments')->pluck('file_name')->all());
+        $this->assertSame(['Chauffeurskaart-jan-jansen.pdf'], $mailing->getMedia('attachments')->pluck('file_name')->all());
     }
 
     public function test_a_new_document_resets_signals_and_the_check_and_starts_m12_for_code_95(): void

@@ -17,11 +17,12 @@
     @endif
     <div class="form-group col-md-4">
         <label class="required" for="name">Training</label>
-        <input class="form-control" type="text" name="name" id="name" value="{{ old('name', $t?->name) }}" required>
+        <input class="form-control" type="text" name="name" id="name" value="{{ old('name', $t?->name) }}" list="academy-catalog" autocomplete="off" data-code95="name" required>
+        @include('admin.academy.partials.catalog-options')
     </div>
     <div class="form-group col-md-4">
         <label for="cbr_code">CBR-code</label>
-        <input class="form-control" type="text" name="cbr_code" id="cbr_code" value="{{ old('cbr_code', $t?->cbr_code) }}">
+        <input class="form-control" type="text" name="cbr_code" id="cbr_code" value="{{ old('cbr_code', $t?->cbr_code) }}" data-code95="code">
     </div>
 </div>
 <div class="form-row">
@@ -51,13 +52,20 @@
     </div>
 </div>
 <div class="form-row">
-    <div class="form-group col-md-3">
-        <label for="code95_hours">Code 95-uren (leeg = geen Code 95-module)</label>
-        <input class="form-control" type="number" min="1" max="35" name="code95_hours" id="code95_hours" value="{{ old('code95_hours', $t?->code95_hours) }}">
+    <div class="form-group col-md-2">
+        <label>&nbsp;</label>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="is_code95" id="is_code95" value="1" data-code95="toggle" {{ old('is_code95', $t?->is_code95) ? 'checked' : '' }}>
+            <label class="form-check-label" for="is_code95">Code 95-module</label>
+        </div>
     </div>
-    <div class="form-group col-md-3">
+    <div class="form-group col-md-2">
+        <label for="code95_hours">Code 95-uren</label>
+        <input class="form-control" type="number" min="1" max="35" name="code95_hours" id="code95_hours" value="{{ old('code95_hours', $t?->code95_hours) }}" data-code95="hours">
+    </div>
+    <div class="form-group col-md-2">
         <label for="code95_type">Soort uren</label>
-        <select class="form-control" name="code95_type" id="code95_type">
+        <select class="form-control" name="code95_type" id="code95_type" data-code95="dependent">
             <option value="">-</option>
             @foreach(\App\Models\AcademyTraining::CODE95_TYPE_SELECT as $value => $label)
                 <option value="{{ $value }}" {{ old('code95_type', $t?->code95_type) === $value ? 'selected' : '' }}>{{ $label }}</option>

@@ -68,14 +68,15 @@ class AcademyChecklistServiceTest extends TestCase
         $this->assertTrue($service->isLocked($this->item($company, 'verwerkersovereenkomst')) === false);
     }
 
-    public function test_items_that_must_always_happen_cannot_be_marked_not_applicable(): void
+    public function test_only_the_renewal_item_cannot_be_marked_not_applicable(): void
     {
         $company = $this->makeCompany();
-        $user = $this->makeUser();
         $this->checklist()->refresh($company);
 
-        $this->expectException(ValidationException::class);
-        $this->checklist()->markNotApplicable($this->item($company, 'namenlijst'), $user);
+        $item = $this->item($company, 'namenlijst');
+        $this->checklist()->markNotApplicable($item, $this->makeUser());
+        $this->assertTrue($item->fresh()->not_applicable);
+        $this->assertFalse(config('academy.items.certificate.m12.can_na'));
     }
 
     public function test_marking_done_and_undo(): void

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\Academy;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademyCatalogTraining;
 use App\Models\AcademyTraining;
 use App\Models\AcademyTrainingParticipant;
 use App\Models\Company;
@@ -56,7 +57,9 @@ class TrainingController extends Controller
                 ->sortBy(fn (Driver $driver) => $driver->contact?->last_name)
             : collect();
 
-        return view('admin.academy.trainings.create', compact('companies', 'companyId', 'drivers'));
+        $catalog = AcademyCatalogTraining::visible()->get();
+
+        return view('admin.academy.trainings.create', compact('companies', 'companyId', 'drivers', 'catalog'));
     }
 
     public function store(Request $request)
@@ -102,6 +105,7 @@ class TrainingController extends Controller
             'withoutBirthdate' => $this->trainings->participantsWithoutBirthdate($training),
             'closeBlockers' => $training->isClosed() ? [] : $this->trainings->closeBlockers($training),
             'mailContext' => 'training',
+            'catalog' => AcademyCatalogTraining::visible()->get(),
         ]);
     }
 
@@ -114,6 +118,10 @@ class TrainingController extends Controller
 
         $training->update($data);
         $this->checklist->refresh($training);
+
+        foreach ($training->participants()->where('attended', true)->get() as $participant) {
+            $this->trainings->syncCourse($training, $participant);
+        }
 
         return redirect()->back()->with('message', 'Trainingsdossier bijgewerkt.');
     }
@@ -202,15 +210,18 @@ class TrainingController extends Controller
             'provider_type' => 'required|in:asp,partner',
             'provider_name' => 'nullable|string|max:255',
             'provider_email' => 'nullable|email|max:255',
-            'code95_hours' => 'nullable|integer|min:1|max:35',
-            'code95_type' => 'nullable|required_with:code95_hours|in:theory,practice',
+            'is_code95' => 'nullable|boolean',
+            'code95_hours' => 'nullable|required_if:is_code95,1|integer|min:1|max:35',
+            'code95_type' => 'nullable|required_if:is_code95,1|in:theory,practice',
             'is_prevention' => 'nullable|boolean',
             'notes' => 'nullable|string|max:2000',
         ]);
 
         $data['is_prevention'] = $request->boolean('is_prevention');
 
-        if (empty($data['code95_hours'])) {
+        $data['is_code95'] = $request->boolean('is_code95');
+
+        if (!$data['is_code95']) {
             $data['code95_hours'] = null;
             $data['code95_type'] = null;
         }

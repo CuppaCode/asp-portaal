@@ -29,7 +29,7 @@ trait AcademyFixtures
     protected function makeCompany(array $attributes = []): Company
     {
         return Company::create(array_merge([
-            'name' => 'Academy Test BV',
+            'name' => 'Bedrijf A',
             'street' => 'Teststraat 1',
             'zipcode' => '1234 AB',
             'city' => 'Teststad',

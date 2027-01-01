@@ -27,6 +27,26 @@ class DriverCardService
         self::STATE_CHECKED => 'gecontroleerd',
     ];
 
+    /** Card fields (besides the documents) that can be marked "n.v.t."; the name cannot. */
+    public const NA_FIELDS = [
+        'function' => 'Functie',
+        'birthdate' => 'Geboortedatum',
+        'email' => 'E-mailadres',
+        'phone' => 'Telefoon',
+        'street' => 'Adres',
+        'zipcode' => 'Postcode',
+        'city' => 'Plaats',
+        'cbr_customer_number' => 'CBR-klantnummer',
+        'driver_license_id' => 'Rijbewijsnummer',
+        'license_categories' => 'Rijbewijscategorieën',
+        'driver_pass_number' => 'Pasnummer chauffeurspas',
+        'code95_hours' => 'Code 95-uren',
+        'code95_practice_hours' => 'Code 95-praktijkuren',
+        'scans_attached' => 'Scans weggelakt',
+    ];
+
+    public const NA_DOCUMENT_PREFIX = 'document:';
+
     protected ?Collection $categories = null;
 
     public function __construct(
@@ -73,6 +93,14 @@ class DriverCardService
     }
 
     /**
+     * The fields marked "n.v.t.", keyed by field name.
+     */
+    public function notApplicableFields(Driver $driver): Collection
+    {
+        return $driver->academyNa()->with('user')->get()->keyBy('field');
+    }
+
+    /**
      * Items that keep the card "onvolledig".
      *
      * @return string[]
@@ -88,7 +116,9 @@ class DriverCardService
             $missing[] = 'naam';
         }
 
-        if (!$contact || empty($contact->birthdate)) {
+        $na = $this->notApplicableFields($driver);
+
+        if (!$na->has('birthdate') && (!$contact || empty($contact->birthdate))) {
             $missing[] = 'geboortedatum';
         }
 
@@ -101,12 +131,12 @@ class DriverCardService
 
             $certificate = $this->currentCertificate($driver, $category);
 
-            if (!$certificate || !$certificate->expiryCarbon()) {
+            if (!$certificate || (!$certificate->not_applicable && !$certificate->expiryCarbon())) {
                 $missing[] = $requiredCodes[$category->code];
             }
         }
 
-        if (!$driver->scans_attached) {
+        if (!$na->has('scans_attached') && !$driver->scans_attached) {
             $missing[] = 'vinkje "Scans weggelakt"';
         }
 
@@ -157,6 +187,23 @@ class DriverCardService
         $driver->loadMissing('contact', 'certificates.metaFields');
         $invalidateCheck = false;
 
+        if (array_key_exists('na', $data)) {
+            $invalidateCheck = $this->syncNotApplicable($driver, array_keys(self::NA_FIELDS), (array) $data['na']);
+        }
+
+        // A field that is "n.v.t." is empty.
+        $na = $this->notApplicableFields($driver);
+        foreach ($na->keys() as $field) {
+            if (array_key_exists($field, self::NA_FIELDS)) {
+                $data[$field] = match ($field) {
+                    'email', 'license_categories' => '',
+                    'scans_attached' => false,
+                    'code95_hours', 'code95_practice_hours' => 0,
+                    default => null,
+                };
+            }
+        }
+
         // Person data lives on the contact.
         $contact = $driver->contact ?? new Contact([
             'company_id' => $driver->company_id,
@@ -170,7 +217,7 @@ class DriverCardService
             'last_name' => $data['last_name'] ?? null,
         ], fn ($value) => $value !== null));
         $contact->email = $data['email'] ?? $contact->email ?? '';
-        $contact->phone = $data['phone'] ?? $contact->phone;
+        $contact->phone = $na->has('phone') ? null : ($data['phone'] ?? $contact->phone);
         $contact->birthdate = $data['birthdate'] ?? null;
         $contact->driver_license_id = $data['driver_license_id'] ?? null;
 
@@ -223,7 +270,12 @@ class DriverCardService
     {
         $certificate = $this->currentCertificate($driver, $category);
 
-        $notApplicable = $category->allow_not_applicable && !empty($input['not_applicable']);
+        $notApplicable = !empty($input['not_applicable']);
+        $this->syncNotApplicable(
+            $driver,
+            [self::NA_DOCUMENT_PREFIX . $category->code],
+            $notApplicable ? [self::NA_DOCUMENT_PREFIX . $category->code] : []
+        );
         $expiry = $notApplicable || $category->one_off ? null : ($input['expiry_date'] ?? null);
         $issue = $notApplicable ? null : ($input['issue_date'] ?? null);
 
@@ -235,7 +287,7 @@ class DriverCardService
         }
 
         $extraFilled = $category->isCode95()
-            && (($data['code95_hours'] ?? '') !== '' || ($data['code95_practice_hours'] ?? '') !== '');
+            && (!empty($data['code95_hours']) || !empty($data['code95_practice_hours']));
 
         if (!$certificate && !$notApplicable && !$expiry && !$issue && !$extraFilled) {
             return false;
@@ -289,6 +341,32 @@ class DriverCardService
         }
 
         $driver->unsetRelation('certificates');
+
+        return $changed;
+    }
+
+    /**
+     * Set the "n.v.t." state of $fields to what is in $selected, and keep who did it.
+     *
+     * @return bool Whether something changed.
+     */
+    protected function syncNotApplicable(Driver $driver, array $fields, array $selected): bool
+    {
+        $existing = $driver->academyNa()->whereIn('field', $fields)->get()->keyBy('field');
+        $selected = array_intersect($fields, $selected);
+        $changed = false;
+
+        foreach ($selected as $field) {
+            if (!$existing->has($field)) {
+                $driver->academyNa()->create(['field' => $field, 'user_id' => auth()->id()]);
+                $changed = true;
+            }
+        }
+
+        foreach ($existing->except($selected) as $row) {
+            $row->delete();
+            $changed = true;
+        }
 
         return $changed;
     }

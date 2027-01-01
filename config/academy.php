@@ -141,7 +141,7 @@ return [
                 'offset' => 0,
                 'unit' => 'days',
                 'when' => 'Vóór start',
-                'can_na' => false,
+                'can_na' => true,
             ],
             'startmail' => [
                 'step' => 1,
@@ -151,7 +151,7 @@ return [
                 'offset' => 0,
                 'unit' => 'workdays',
                 'when' => 'Dag 0',
-                'can_na' => false,
+                'can_na' => true,
             ],
             'namenlijst' => [
                 'step' => 1,
@@ -160,7 +160,7 @@ return [
                 'offset' => 5,
                 'unit' => 'workdays',
                 'when' => 'Binnen 5 werkdagen',
-                'can_na' => false,
+                'can_na' => true,
             ],
             'gegevensverzoek' => [
                 'step' => 1,
@@ -170,7 +170,7 @@ return [
                 'offset' => 2,
                 'unit' => 'workdays',
                 'when' => 'Binnen 2 werkdagen',
-                'can_na' => false,
+                'can_na' => true,
                 'bulk' => 'drivers_with_email',
                 'attach_form' => 'driver',
             ],
@@ -236,7 +236,7 @@ return [
                 'label' => 'Maandelijks geldigheidsoverzicht (M4) verstuurd',
                 'mail' => 'M4',
                 'recurring' => 'monthly',
-                'can_na' => false,
+                'can_na' => true,
             ],
         ],
 
@@ -247,13 +247,13 @@ return [
                 'label' => 'Advies opleiding naar de werkgever verstuurd',
                 'mail' => 'M5',
                 'anchor' => null,
-                'can_na' => false,
+                'can_na' => true,
             ],
             'akkoord' => [
                 'step' => 4,
                 'label' => 'Schriftelijk akkoord van de werkgever per mail ontvangen',
                 'anchor' => null,
-                'can_na' => false,
+                'can_na' => true,
             ],
 
             // Step 5
@@ -265,14 +265,14 @@ return [
                 'offset' => 5,
                 'unit' => 'workdays',
                 'when' => 'Binnen 5 werkdagen na akkoord',
-                'can_na' => false,
+                'can_na' => true,
             ],
             'inschrijving_bevestigd' => [
                 'step' => 5,
                 'label' => 'Inschrijving bevestigd door opleider',
                 'anchor' => null,
                 'when' => 'Vóór datum in M6',
-                'can_na' => false,
+                'can_na' => true,
             ],
             'kaart_ingepland' => [
                 'step' => 5,
@@ -292,7 +292,7 @@ return [
                 'unit' => 'days',
                 'direction' => 'before',
                 'when' => 'Uiterlijk 3 weken vooraf',
-                'can_na' => false,
+                'can_na' => true,
             ],
             'schadepreventie_f2' => [
                 'step' => 5,
@@ -362,7 +362,7 @@ return [
                 'unit' => 'workdays',
                 'direction' => 'before',
                 'when' => '1 werkdag vooraf',
-                'can_na' => false,
+                'can_na' => true,
             ],
 
             // Step 6
@@ -373,7 +373,7 @@ return [
                 'offset' => 0,
                 'unit' => 'days',
                 'when' => 'Op de trainingsdag',
-                'can_na' => false,
+                'can_na' => true,
                 'requires' => 'attendance_recorded',
             ],
             'cbr_uren' => [
@@ -394,20 +394,20 @@ return [
                 'step' => 6,
                 'label' => 'Chauffeurskaart bijgewerkt',
                 'anchor' => null,
-                'can_na' => false,
+                'can_na' => true,
             ],
             'm9' => [
                 'step' => 6,
                 'label' => 'Afronding naar de werkgever verstuurd',
                 'mail' => 'M9',
                 'anchor' => null,
-                'can_na' => false,
+                'can_na' => true,
             ],
             'factuur' => [
                 'step' => 6,
                 'label' => 'Factuur verwerkt',
                 'anchor' => null,
-                'can_na' => false,
+                'can_na' => true,
             ],
         ],
     ],

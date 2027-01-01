@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\Academy;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademyCatalogTraining;
 use App\Models\Certificate;
 use App\Models\CertificateCategory;
 use App\Models\Code95Course;
@@ -52,6 +53,8 @@ class DriverCardController extends Controller
             'state' => $this->cards->state($driver),
             'stateLabels' => DriverCardService::STATE_LABELS,
             'courses' => $courses,
+            'na' => $this->cards->notApplicableFields($driver),
+            'catalog' => AcademyCatalogTraining::visible()->get(),
             'plannedTrainings' => $this->cards->plannedTrainings($driver),
             'comments' => Comment::where('commentable_type', Driver::class)
                 ->where('commentable_id', $driver->id)
@@ -85,6 +88,8 @@ class DriverCardController extends Controller
             'license_categories' => 'nullable|string|max:50',
             'code95_hours' => 'nullable|integer|min:0|max:1000',
             'code95_practice_hours' => 'nullable|integer|min:0|max:1000|lte:code95_hours',
+            'na' => 'nullable|array',
+            'na.*' => 'nullable|in:' . implode(',', array_keys(DriverCardService::NA_FIELDS)),
             'certificates' => 'nullable|array',
             'certificates.*.expiry_date' => 'nullable|date',
             'certificates.*.issue_date' => 'nullable|date|before_or_equal:today',
@@ -110,11 +115,14 @@ class DriverCardController extends Controller
             'name' => 'required|string|max:255',
             'code' => 'nullable|string|max:50',
             'type' => 'required|in:theory,practice',
-            'hours' => 'required|integer|min:1|max:35',
+            'is_code95' => 'nullable|boolean',
+            'hours' => 'nullable|required_if:is_code95,1|integer|min:1|max:35',
             'valid_until' => 'nullable|date|after_or_equal:course_date',
             'trainer' => 'nullable|string|max:255',
             'cbr_registered' => 'nullable|boolean',
         ]);
+
+        $isCode95 = $request->boolean('is_code95');
 
         $category = CertificateCategory::where('code', 'code_95')->firstOrFail();
         $certificate = Certificate::where('driver_id', $driver->id)
@@ -137,10 +145,11 @@ class DriverCardController extends Controller
             'name' => $data['name'],
             'code' => $data['code'] ?? '',
             'type' => $data['type'],
-            'hours' => $data['hours'],
+            'is_code95' => $isCode95,
+            'hours' => $isCode95 ? $data['hours'] : null,
             'valid_until' => $data['valid_until'] ?? null,
             'trainer' => $data['trainer'] ?? null,
-            'cbr_registered' => $request->boolean('cbr_registered'),
+            'cbr_registered' => $isCode95 && $request->boolean('cbr_registered'),
             'team_id' => auth()->user()->team_id,
         ]);
 
