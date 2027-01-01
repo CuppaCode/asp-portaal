@@ -236,6 +236,13 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
         Route::delete('trainings/{training}/participants/{participant}', 'TrainingController@removeParticipant')->name('trainings.participants.destroy');
         Route::post('trainings/{training}/close', 'TrainingController@close')->name('trainings.close');
 
+        // Training catalogue
+        Route::get('catalog', 'CatalogController@index')->name('catalog.index');
+        Route::post('catalog', 'CatalogController@store')->name('catalog.store');
+        Route::put('catalog/{training}', 'CatalogController@update')->name('catalog.update');
+        Route::post('catalog/{training}/toggle', 'CatalogController@toggleHidden')->name('catalog.toggle');
+        Route::delete('catalog/{training}', 'CatalogController@destroy')->name('catalog.destroy');
+
         // Mail
         Route::get('mail/compose', 'MailController@compose')->name('mail.compose');
         Route::post('mail/send', 'MailController@send')->name('mail.send');

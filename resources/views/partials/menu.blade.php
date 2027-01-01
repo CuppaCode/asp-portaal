@@ -85,6 +85,14 @@
                             Trainingen
                         </a>
                     </li>
+                    <li class="c-sidebar-nav-item">
+                        <a href="{{ route("admin.academy.catalog.index") }}" class="c-sidebar-nav-link {{ request()->routeIs("admin.academy.catalog.*") ? "c-active" : "" }}">
+                            <i class="fa-fw fas fa-book c-sidebar-nav-icon">
+
+                            </i>
+                            Catalogus
+                        </a>
+                    </li>
                 </ul>
             </li>
         @endcan

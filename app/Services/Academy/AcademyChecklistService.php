@@ -383,6 +383,8 @@ class AcademyChecklistService
             'done_by_user_id' => $user->id,
             'not_applicable' => false,
             'not_applicable_reason' => null,
+            'not_applicable_by_user_id' => null,
+            'not_applicable_at' => null,
             'mailing_id' => $mailing?->id ?? $item->mailing_id,
         ]);
 
@@ -417,6 +419,8 @@ class AcademyChecklistService
         $item->update([
             'not_applicable' => true,
             'not_applicable_reason' => $reason ?: 'handmatig door ' . $user->name,
+            'not_applicable_by_user_id' => $user->id,
+            'not_applicable_at' => now(),
         ]);
 
         AcademyTodoService::forgetCache();
@@ -436,6 +440,8 @@ class AcademyChecklistService
             'mailing_id' => null,
             'not_applicable' => false,
             'not_applicable_reason' => null,
+            'not_applicable_by_user_id' => null,
+            'not_applicable_at' => null,
         ]);
 
         AcademyTodoService::forgetCache();

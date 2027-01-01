@@ -98,6 +98,11 @@ class Driver extends Model
         return $this->hasMany(AcademyTrainingParticipant::class);
     }
 
+    public function academyNa()
+    {
+        return $this->hasMany(AcademyDriverNa::class);
+    }
+
     public function getDriverFullNameAttribute()
     {
         if(!empty($this->contact) && !empty($this->company)) {

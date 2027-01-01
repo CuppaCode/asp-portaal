@@ -37,6 +37,7 @@ class AcademyTraining extends Model
         'provider_type',
         'provider_name',
         'provider_email',
+        'is_code95',
         'code95_hours',
         'code95_type',
         'is_prevention',
@@ -48,6 +49,7 @@ class AcademyTraining extends Model
         'training_date' => 'date',
         'closed_at' => 'datetime',
         'is_prevention' => 'boolean',
+        'is_code95' => 'boolean',
         'code95_hours' => 'integer',
     ];
 
@@ -88,7 +90,7 @@ class AcademyTraining extends Model
 
     public function hasCode95Module(): bool
     {
-        return !empty($this->code95_hours);
+        return $this->is_code95 && !empty($this->code95_hours);
     }
 
     public function isAspProvider(): bool

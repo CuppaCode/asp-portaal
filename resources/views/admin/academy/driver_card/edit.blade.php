@@ -24,7 +24,7 @@
             @endunless
         </div>
         <div>
-            <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.academy.driver-cards.form', $driver->id) }}" title="Formulier 'Check je papieren' met de bekende gegevens; de ontbrekende gegevens blijven open voor de chauffeur">Formulier (PDF)</a>
+            <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.academy.driver-cards.form', $driver->id) }}" title="Chauffeurskaart met de bekende gegevens; de ontbrekende gegevens blijven open voor de chauffeur">Chauffeurskaart (PDF)</a>
             @if($backTo && \Illuminate\Support\Str::startsWith($backTo, url('/')))
                 <a class="btn btn-default btn-sm" href="{{ $backTo }}">{{ trans('global.back') }}</a>
             @elseif($driver->company && $driver->company->academy_enabled)
@@ -88,6 +88,7 @@
             @csrf
             @method('PUT')
             <input type="hidden" name="back_to" value="{{ $backTo }}">
+            <input type="hidden" name="na[]" value="">
 
             <h5 class="mt-2">Persoon</h5>
             <div class="form-row">
@@ -102,20 +103,24 @@
                 <div class="form-group col-md-3">
                     <label for="function">Functie</label>
                     <input class="form-control" type="text" name="function" id="function" value="{{ old('function', $driver->function) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'function'])
                 </div>
                 <div class="form-group col-md-3">
                     <label for="birthdate">Geboortedatum</label>
                     <input class="form-control" type="date" name="birthdate" id="birthdate" value="{{ old('birthdate', $contact?->birthdate) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'birthdate'])
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group col-md-3">
                     <label for="email">E-mailadres</label>
                     <input class="form-control" type="email" name="email" id="email" value="{{ old('email', $contact?->email) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'email'])
                 </div>
                 <div class="form-group col-md-3">
                     <label for="phone">Telefoon</label>
                     <input class="form-control" type="text" name="phone" id="phone" value="{{ old('phone', $contact?->phone) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'phone'])
                 </div>
                 <div class="form-group col-md-6">
                     <label>Dienstverband</label>
@@ -130,18 +135,22 @@
                 <div class="form-group col-md-4">
                     <label for="street">Adres</label>
                     <input class="form-control" type="text" name="street" id="street" value="{{ old('street', $driver->street) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'street'])
                 </div>
                 <div class="form-group col-md-2">
                     <label for="zipcode">Postcode</label>
                     <input class="form-control" type="text" name="zipcode" id="zipcode" value="{{ old('zipcode', $driver->zipcode) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'zipcode'])
                 </div>
                 <div class="form-group col-md-3">
                     <label for="city">Plaats</label>
                     <input class="form-control" type="text" name="city" id="city" value="{{ old('city', $driver->city) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'city'])
                 </div>
                 <div class="form-group col-md-3">
                     <label for="cbr_customer_number">CBR-klantnummer</label>
                     <input class="form-control" type="text" name="cbr_customer_number" id="cbr_customer_number" value="{{ old('cbr_customer_number', $driver->cbr_customer_number) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'cbr_customer_number'])
                 </div>
             </div>
 
@@ -150,14 +159,17 @@
                 <div class="form-group col-md-3">
                     <label for="driver_license_id">Rijbewijsnummer</label>
                     <input class="form-control" type="text" name="driver_license_id" id="driver_license_id" value="{{ old('driver_license_id', $contact?->driver_license_id) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'driver_license_id'])
                 </div>
                 <div class="form-group col-md-3">
                     <label for="license_categories">Rijbewijscategorieën</label>
                     <input class="form-control" type="text" name="license_categories" id="license_categories" placeholder="bijv. C, CE" value="{{ old('license_categories', $licenseCategories) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'license_categories'])
                 </div>
                 <div class="form-group col-md-3">
                     <label for="driver_pass_number">Pasnummer chauffeurspas</label>
                     <input class="form-control" type="text" name="driver_pass_number" id="driver_pass_number" value="{{ old('driver_pass_number', $driver->driver_pass_number) }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'driver_pass_number'])
                 </div>
             </div>
             <p class="text-muted small">Neem de datums over van het rijbewijs (kolom 11 en 12), de chauffeurspas (veld 4b) en Mijn CBR (Code 95-uren).</p>
@@ -169,7 +181,7 @@
                         <tr>
                             <th>Document</th>
                             <th style="width: 220px;">Geldig tot / behaald op</th>
-                            <th style="width: 90px;">n.v.t.</th>
+                            <th style="width: 150px;">n.v.t.</th>
                             <th style="width: 160px;">Status</th>
                         </tr>
                     </thead>
@@ -199,11 +211,10 @@
                                     <input class="form-control form-control-sm js-card-date" type="date" name="certificates[{{ $category->id }}][{{ $field }}]" value="{{ $current }}" {{ $isNa ? 'disabled' : '' }}>
                                 </td>
                                 <td class="text-center">
-                                    @if($category->allow_not_applicable)
-                                        <input type="hidden" name="certificates[{{ $category->id }}][not_applicable]" value="0">
-                                        <input class="js-card-na" type="checkbox" name="certificates[{{ $category->id }}][not_applicable]" value="1" {{ $isNa ? 'checked' : '' }}>
-                                    @else
-                                        <span class="text-muted">-</span>
+                                    <input type="hidden" name="certificates[{{ $category->id }}][not_applicable]" value="0">
+                                    <input class="js-card-na" type="checkbox" name="certificates[{{ $category->id }}][not_applicable]" value="1" aria-label="{{ $label }} n.v.t." {{ $isNa ? 'checked' : '' }}>
+                                    @if($naRow = $na->get('document:' . $category->code))
+                                        <div class="small text-muted">{{ $naRow->user?->name ?? 'onbekend' }}, {{ $naRow->created_at->format('d-m-Y H:i') }}</div>
                                     @endif
                                 </td>
                                 <td>@include('admin.academy.partials.status-badge', ['status' => $row['status']])</td>
@@ -219,10 +230,12 @@
                 <div class="form-group col-md-3">
                     <label for="code95_hours">Behaalde uren volgens Mijn CBR</label>
                     <input class="form-control" type="number" min="0" name="code95_hours" id="code95_hours" value="{{ old('code95_hours', $progress['openingHours'] ?? '') }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'code95_hours'])
                 </div>
                 <div class="form-group col-md-3">
                     <label for="code95_practice_hours">Waarvan praktijkuren</label>
                     <input class="form-control" type="number" min="0" name="code95_practice_hours" id="code95_practice_hours" value="{{ old('code95_practice_hours', $progress['openingPractice'] ?? '') }}">
+                    @include('admin.academy.partials.na-check', ['field' => 'code95_practice_hours'])
                 </div>
                 @if($progress)
                     <div class="form-group col-md-6">
@@ -239,10 +252,13 @@
             <p class="text-muted small">Het startsaldo is wat Mijn CBR nu toont. Bevestigde trainingen hieronder worden erbij opgeteld.</p>
 
             <h5 class="mt-3">Scans</h5>
-            <div class="form-check mb-3">
+            <div class="form-check">
                 <input type="hidden" name="scans_attached" value="0">
                 <input class="form-check-input" type="checkbox" name="scans_attached" id="scans_attached" value="1" {{ old('scans_attached', $driver->scans_attached) ? 'checked' : '' }}>
                 <label class="form-check-label" for="scans_attached">Scans als bijlage; BSN en pasfoto weggelakt</label>
+            </div>
+            <div class="mb-3">
+                @include('admin.academy.partials.na-check', ['field' => 'scans_attached'])
             </div>
 
             <button class="btn btn-primary" type="submit">{{ trans('global.save') }}</button>
@@ -252,7 +268,7 @@
 
         <hr>
 
-        <h5>Gevolgde trainingen (Code 95)</h5>
+        <h5>Gevolgde trainingen</h5>
         @if($courses->isEmpty())
             <p class="text-muted">Nog geen trainingen vastgelegd.</p>
         @else
@@ -275,10 +291,12 @@
                                 <td>{{ $course->course_date?->format('d-m-Y') }}</td>
                                 <td>{{ $course->name }} @if($course->code)<span class="text-muted">({{ $course->code }})</span>@endif</td>
                                 <td>{{ $course->type === 'practice' ? 'Praktijk' : 'Theorie' }}</td>
-                                <td>{{ $course->hours }}</td>
+                                <td>{{ $course->is_code95 ? $course->hours : 'geen Code 95' }}</td>
                                 <td>{{ $course->valid_until?->format('d-m-Y') ?? '-' }}</td>
                                 <td>
-                                    @if($course->cbr_registered)
+                                    @if(!$course->is_code95)
+                                        <span class="text-muted">-</span>
+                                    @elseif($course->cbr_registered)
                                         <span class="badge badge-success">ja</span>
                                     @else
                                         <span class="badge badge-warning">nog niet: telt niet mee</span>
@@ -305,6 +323,7 @@
         <form method="POST" action="{{ route('admin.academy.driver-cards.courses.store', $driver->id) }}" class="border rounded p-3 mb-4">
             @csrf
             <input type="hidden" name="back_to" value="{{ $backTo }}">
+            @include('admin.academy.partials.catalog-options')
             <strong>+ Training toevoegen</strong>
             <div class="form-row mt-2">
                 <div class="form-group col-md-2">
@@ -313,11 +332,11 @@
                 </div>
                 <div class="form-group col-md-3">
                     <label for="course_name">Naam</label>
-                    <input class="form-control form-control-sm" type="text" name="name" id="course_name" required>
+                    <input class="form-control form-control-sm" type="text" name="name" id="course_name" list="academy-catalog" autocomplete="off" data-code95="name" required>
                 </div>
                 <div class="form-group col-md-2">
                     <label for="course_code">CBR-code</label>
-                    <input class="form-control form-control-sm" type="text" name="code" id="course_code">
+                    <input class="form-control form-control-sm" type="text" name="code" id="course_code" data-code95="code">
                 </div>
                 <div class="form-group col-md-2">
                     <label for="course_type">Type</label>
@@ -328,7 +347,7 @@
                 </div>
                 <div class="form-group col-md-1">
                     <label for="course_hours">Uren</label>
-                    <input class="form-control form-control-sm" type="number" min="1" max="35" name="hours" id="course_hours" required>
+                    <input class="form-control form-control-sm" type="number" min="1" max="35" name="hours" id="course_hours" data-code95="hours" required>
                 </div>
                 <div class="form-group col-md-2">
                     <label for="course_valid_until">Geldig tot</label>
@@ -336,7 +355,11 @@
                 </div>
             </div>
             <div class="form-check mb-2">
-                <input class="form-check-input" type="checkbox" name="cbr_registered" id="cbr_registered" value="1">
+                <input class="form-check-input" type="checkbox" name="is_code95" id="course_is_code95" value="1" data-code95="toggle">
+                <label class="form-check-label" for="course_is_code95">Code 95-module</label>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="cbr_registered" id="cbr_registered" value="1" data-code95="dependent">
                 <label class="form-check-label" for="cbr_registered">De uren staan in Mijn CBR (alleen dan tellen ze mee)</label>
             </div>
             <button class="btn btn-sm btn-primary" type="submit">Toevoegen</button>
@@ -421,5 +444,17 @@
             if (checkbox.checked) { input.value = ''; }
         });
     });
+
+    document.querySelectorAll('.js-na').forEach(function (checkbox) {
+        var input = document.getElementById(checkbox.dataset.target);
+        var apply = function () {
+            input.disabled = checkbox.checked;
+            if (!checkbox.checked) { return; }
+            if (input.type === 'checkbox') { input.checked = false; } else { input.value = ''; }
+        };
+        checkbox.addEventListener('change', apply);
+        apply();
+    });
 </script>
+@include('admin.academy.partials.code95-script')
 @endsection

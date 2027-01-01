@@ -2,6 +2,7 @@
 
 namespace App\Services\Academy;
 
+use App\Models\AcademyDriverNa;
 use App\Models\Certificate;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -51,6 +52,11 @@ class Code95Calculator
         $remaining = max(0, $required - $completed);
         $practiceRemaining = max(0, $practiceRequired - $practiceCompleted);
 
+        // Hours marked "n.v.t." on the card never count as a shortage.
+        $waived = AcademyDriverNa::where('driver_id', $certificate->driver_id)
+            ->whereIn('field', ['code95_hours', 'code95_practice_hours'])
+            ->pluck('field');
+
         return [
             'required' => $required,
             'completed' => $completed,
@@ -63,7 +69,8 @@ class Code95Calculator
             'cycleStart' => $cycleStart,
             'cycleEnd' => $cycleEnd,
             'daysRemaining' => $daysRemaining,
-            'hasShortage' => $remaining > 0 || $practiceRemaining > 0,
+            'hasShortage' => !$waived->contains('code95_hours')
+                && ($remaining > 0 || ($practiceRemaining > 0 && !$waived->contains('code95_practice_hours'))),
         ];
     }
 
@@ -109,7 +116,7 @@ class Code95Calculator
         }
 
         return $courses
-            ->filter(fn ($course) => (bool) $course->cbr_registered)
+            ->filter(fn ($course) => (bool) $course->cbr_registered && $course->is_code95 !== false)
             ->filter(fn ($course) => !$cycleStart || $course->course_date === null || Carbon::parse($course->course_date)->gte($cycleStart))
             ->values();
     }

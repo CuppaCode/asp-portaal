@@ -23,6 +23,8 @@ class AcademyChecklistItem extends Model
         'done_by_user_id',
         'not_applicable',
         'not_applicable_reason',
+        'not_applicable_by_user_id',
+        'not_applicable_at',
         'mailing_id',
         'note',
     ];
@@ -31,6 +33,7 @@ class AcademyChecklistItem extends Model
         'due_date' => 'date',
         'done_at' => 'datetime',
         'not_applicable' => 'boolean',
+        'not_applicable_at' => 'datetime',
         'step' => 'integer',
     ];
 
@@ -42,6 +45,11 @@ class AcademyChecklistItem extends Model
     public function doneBy()
     {
         return $this->belongsTo(User::class, 'done_by_user_id')->withTrashed();
+    }
+
+    public function notApplicableBy()
+    {
+        return $this->belongsTo(User::class, 'not_applicable_by_user_id')->withTrashed();
     }
 
     public function mailing()

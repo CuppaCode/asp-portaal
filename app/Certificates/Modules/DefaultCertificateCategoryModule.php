@@ -29,7 +29,7 @@ class DefaultCertificateCategoryModule implements CertificateCategoryModule
 
     public function persist(Certificate $certificate, array $normalizedInput): void
     {
-        // Default module has no extra persistence logic.
+        // Default module has no category-specific persistence.
     }
 
     public function buildDossierSections(Certificate $certificate): array

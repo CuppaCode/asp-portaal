@@ -17,6 +17,9 @@ class Kernel extends ConsoleKernel
         
         // Cleanup expired certificates weekly on Sundays at 2:00 AM
         $schedule->command('certificates:cleanup-expired')->weekly()->sundays()->at('02:00');
+
+        // AVG: former Academy drivers are removed after 12 months
+        $schedule->command('academy:purge-former-drivers')->dailyAt('03:00');
       
         // Expire draft claims daily at 00:00
         $schedule->command('claims:expire-drafts')->daily();

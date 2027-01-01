@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
     <meta charset="utf-8">
-    <title>Check je papieren</title>
+    <title>Chauffeurskaart</title>
     <style>
         @page { margin: 28px 36px; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 10.5px; color: #1b2a3a; }
@@ -22,6 +22,8 @@
         .note { margin-top: 8px; }
         .sign td { padding-top: 22px; }
         .page-break { page-break-after: always; }
+        .need { border: 2px solid #c0392b; padding: 5px 8px; margin-bottom: 8px; }
+        .na { width: 58px; font-size: 9px; white-space: nowrap; }
         .small { font-size: 9px; color: #66707b; }
     </style>
 </head>
@@ -29,16 +31,32 @@
 @foreach($pages as $page)
     @php
         $docs = $page['documents'];
-        $field = function (string $label, ?string $value) {
-            $class = $value ? 'known' : 'fill';
-            return '<tr><td class="label">' . e($label) . '</td><td class="box ' . $class . '">' . e($value ?? '') . '</td></tr>';
+        $isNa = fn (string $key) => in_array($key, $page['na'], true);
+        // $empty rows get a "n.v.t." box to tick.
+        $field = function (string $label, ?string $value, bool $na = false) {
+            $class = ($value || $na) ? 'known' : 'fill';
+            $box = (!$value && !$na) ? '<span class="check">☐</span> n.v.t.' : '';
+            return '<tr><td class="label">' . e($label) . '</td><td class="box ' . $class . '">' . e($na ? 'n.v.t.' : ($value ?? '')) . '</td><td class="na">' . $box . '</td></tr>';
         };
+        $document = fn (string $code, string $label) => $field($label, $docs[$code]['date'] ?? null, (bool) ($docs[$code]['not_applicable'] ?? false));
     @endphp
     <div class="{{ !$loop->last ? 'page-break' : '' }}">
-        <h1>Check je papieren</h1>
+        <h1>Chauffeurskaart</h1>
         <div class="sub">
-            ASP Academy · {{ $page['company'] }} · formulier van {{ $page['date'] }}
+            Check je papieren · ASP Academy · {{ $page['company'] }} · {{ $page['date'] }}
         </div>
+
+        @if(!empty($page['missing']) || !empty($page['optional']))
+            <div class="need">
+                <strong>Nog nodig voor deze chauffeurskaart</strong><br>
+                @if(!empty($page['missing']))
+                    <strong>ONTBREEKT:</strong> {{ implode(', ', $page['missing']) }}<br>
+                @endif
+                @if(!empty($page['optional']))
+                    <strong>AANVULLEN:</strong> {{ implode(', ', $page['optional']) }}
+                @endif
+            </div>
+        @endif
 
         <p>
             Beste {{ $page['first_name'] ?: 'chauffeur' }},<br>
@@ -50,24 +68,26 @@
         <h2>Persoon</h2>
         <table>
             {!! $field('Naam', $page['name']) !!}
-            {!! $field('Functie', $page['function']) !!}
-            {!! $field('Geboortedatum', $page['birthdate']) !!}
-            {!! $field('E-mailadres', $page['email']) !!}
-            {!! $field('Telefoon', $page['phone']) !!}
-            {!! $field('Adres', $page['street']) !!}
-            {!! $field('Postcode en plaats', trim(($page['zipcode'] ?? '') . ' ' . ($page['city'] ?? '')) ?: null) !!}
+            {!! $field('Functie', $page['function'], $isNa('function')) !!}
+            {!! $field('Geboortedatum', $page['birthdate'], $isNa('birthdate')) !!}
+            {!! $field('E-mailadres', $page['email'], $isNa('email')) !!}
+            {!! $field('Telefoon', $page['phone'], $isNa('phone')) !!}
+            {!! $field('Adres', $page['street'], $isNa('street')) !!}
+            {!! $field('Postcode', $page['zipcode'], $isNa('zipcode')) !!}
+            {!! $field('Plaats', $page['city'], $isNa('city')) !!}
         </table>
 
         <h2>Rijbewijs en chauffeurspas</h2>
         <table>
-            {!! $field('Rijbewijsnummer', $page['license_number']) !!}
-            {!! $field('Rijbewijscategorieën', $page['license_categories']) !!}
-            {!! $field('Rijbewijs geldig tot (kolom 11)', $docs['rijbewijs']['date'] ?? null) !!}
-            {!! $field('Code 95 geldig tot (kolom 12)', $docs['code_95']['date'] ?? null) !!}
-            {!! $field('Code 95-uren behaald (Mijn CBR)', $page['code95_hours']) !!}
-            {!! $field('CBR-klantnummer', $page['cbr_customer_number']) !!}
-            {!! $field('Pasnummer chauffeurspas', $page['pass_number']) !!}
-            {!! $field('Chauffeurspas geldig tot (veld 4b)', $docs['chauffeurspas']['date'] ?? null) !!}
+            {!! $field('Rijbewijsnummer', $page['license_number'], $isNa('driver_license_id')) !!}
+            {!! $field('Rijbewijscategorieën', $page['license_categories'], $isNa('license_categories')) !!}
+            {!! $document('rijbewijs', 'Rijbewijs geldig tot (kolom 11)') !!}
+            {!! $document('code_95', 'Code 95 geldig tot (kolom 12)') !!}
+            {!! $field('Code 95-uren behaald (Mijn CBR)', $page['code95_hours'], $isNa('code95_hours')) !!}
+            {!! $field('Waarvan praktijkuren', $page['code95_practice_hours'], $isNa('code95_practice_hours')) !!}
+            {!! $field('CBR-klantnummer', $page['cbr_customer_number'], $isNa('cbr_customer_number')) !!}
+            {!! $field('Pasnummer chauffeurspas', $page['pass_number'], $isNa('driver_pass_number')) !!}
+            {!! $document('chauffeurspas', 'Chauffeurspas geldig tot (veld 4b)') !!}
         </table>
 
         <h2>Certificaten</h2>
@@ -76,22 +96,35 @@
                 <tr>
                     <th style="width: 34%;">Certificaat</th>
                     <th style="width: 40%;">Geldig tot (dd-mm-jjjj) / behaald op</th>
-                    <th>Heb ik niet</th>
+                    <th>n.v.t.</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach($docs as $code => $document)
+                @foreach($docs as $code => $doc)
                     @continue(in_array($code, ['rijbewijs', 'code_95', 'chauffeurspas'], true))
                     <tr>
-                        <td>{{ $document['name'] }} @if($document['one_off'])<span class="small">(eenmalig: datum van behalen)</span>@endif</td>
-                        <td class="{{ $document['date'] || $document['not_applicable'] ? 'known' : 'fill' }}">
-                            {{ $document['not_applicable'] ? '' : $document['date'] }}
+                        <td>{{ $doc['name'] }} @if($doc['one_off'])<span class="small">(eenmalig: datum van behalen)</span>@endif</td>
+                        <td class="{{ $doc['date'] || $doc['not_applicable'] ? 'known' : 'fill' }}">
+                            {{ $doc['not_applicable'] ? 'n.v.t.' : $doc['date'] }}
                         </td>
-                        <td class="check">{{ $document['not_applicable'] ? '☒' : '☐' }}</td>
+                        <td class="check">{{ $doc['not_applicable'] ? 'n.v.t.' : ($doc['date'] ? '' : '☐') }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
+
+        @if($page['trainings']->isNotEmpty())
+            <h2>Gevolgde trainingen</h2>
+            <table class="docs">
+                @foreach($page['trainings'] as $training)
+                    <tr>
+                        <td style="width: 18%;">{{ $training['date'] }}</td>
+                        <td>{{ $training['name'] }}</td>
+                        <td style="width: 22%;">{{ $training['code95'] }}</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
 
         <div class="note">
             Stuur bij dit formulier een foto of scan van je rijbewijs (voorkant en achterkant) en van je chauffeurspas mee.

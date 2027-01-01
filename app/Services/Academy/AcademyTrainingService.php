@@ -105,6 +105,55 @@ class AcademyTrainingService
         }
 
         $participant->update(['attended' => $attended]);
+
+        if ($attended) {
+            $this->syncCourse($training, $participant->fresh());
+        }
+    }
+
+    /**
+     * Keep the course on the card in line with the module of the dossier. A training
+     * without Code 95 goes on the card as soon as the driver attended.
+     */
+    public function syncCourse(AcademyTraining $training, AcademyTrainingParticipant $participant): void
+    {
+        $course = $participant->course;
+
+        if ($training->hasCode95Module()) {
+            if ($course && !$course->is_code95) {
+                $this->unconfirmHours($participant);
+            }
+
+            return;
+        }
+
+        if ($course?->is_code95) {
+            $this->unconfirmHours($participant);
+            $participant = $participant->fresh();
+            $course = null;
+        }
+
+        if (!$course) {
+            $course = $this->createCourse($training, $participant, false);
+            $participant->update(['code95_course_id' => $course->id]);
+        }
+    }
+
+    protected function createCourse(AcademyTraining $training, AcademyTrainingParticipant $participant, bool $code95): Code95Course
+    {
+        return Code95Course::create([
+            'certificate_id' => $this->code95Certificate($participant->driver)->id,
+            'course_date' => $training->training_date,
+            'name' => $training->name,
+            'code' => $training->cbr_code ?? '',
+            'type' => $training->code95_type ?: 'theory',
+            'is_code95' => $code95,
+            'hours' => $code95 ? $training->code95_hours : null,
+            'cbr_registered' => $code95,
+            'academy_training_id' => $training->id,
+            'trainer' => $training->provider_name,
+            'team_id' => $training->team_id,
+        ]);
     }
 
     /**
@@ -124,24 +173,13 @@ class AcademyTrainingService
             throw ValidationException::withMessages(['participant' => 'Alleen aanwezige deelnemers krijgen uren.']);
         }
 
-        if ($participant->course) {
+        if ($participant->course?->is_code95) {
             return $participant->course;
         }
 
-        $certificate = $this->code95Certificate($participant->driver);
+        $participant->course?->delete();
 
-        $course = Code95Course::create([
-            'certificate_id' => $certificate->id,
-            'course_date' => $training->training_date,
-            'name' => $training->name,
-            'code' => $training->cbr_code ?? '',
-            'type' => $training->code95_type ?: 'theory',
-            'hours' => $training->code95_hours,
-            'cbr_registered' => true,
-            'academy_training_id' => $training->id,
-            'trainer' => $training->provider_name,
-            'team_id' => $training->team_id,
-        ]);
+        $course = $this->createCourse($training, $participant, true);
 
         $participant->update(['cbr_confirmed' => true, 'code95_course_id' => $course->id]);
 

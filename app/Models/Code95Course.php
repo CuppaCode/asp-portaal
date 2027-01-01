@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Code95Course extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory;
 
     protected $table = 'code95_courses';
 
@@ -17,6 +18,7 @@ class Code95Course extends Model
         'name',
         'code',
         'type',
+        'is_code95',
         'hours',
         'cbr_registered',
         'valid_until',
@@ -30,6 +32,7 @@ class Code95Course extends Model
         'valid_until' => 'date',
         'hours' => 'integer',
         'cbr_registered' => 'boolean',
+        'is_code95' => 'boolean',
     ];
 
     public function academyTraining()

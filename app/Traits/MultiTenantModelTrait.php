@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\Claim;
 use App\Models\Company;
 use App\Models\Contact;
+use App\Support\AcademyAccess;
 
 trait MultiTenantModelTrait
 {
@@ -20,6 +21,10 @@ trait MultiTenantModelTrait
                 // Prevent admin from setting his own id - admin entries are global.
                 // If required, remove the surrounding IF condition and admins will act as users
                 if (! $isAdminOrAgent) {
+                    // Academy records keep the team of the employer.
+                    if ($model->team_id && AcademyAccess::sharesData()) {
+                        return;
+                    }
                     $model->team_id = auth()->user()->team_id;
                 } elseif ($isAdminOrAgent) {
                     if($model->table == 'claims') {
@@ -39,6 +44,9 @@ trait MultiTenantModelTrait
             if (!$isAdminOrAgent) {
 
                 static::addGlobalScope('team_id', function (Builder $builder) {
+                    if (AcademyAccess::sharesData()) {
+                        return;
+                    }
 
                     $field = sprintf('%s.%s', $builder->getQuery()->from, 'team_id');
 

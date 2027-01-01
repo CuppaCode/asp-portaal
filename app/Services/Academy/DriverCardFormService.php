@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Exports the driver card as a form ("Check je papieren"): what we know is printed,
+ * Exports the driver card as an A4 form ("Check je papieren"): what we know is printed,
  * what is missing is left open for the driver to fill in.
  */
 class DriverCardFormService
@@ -38,10 +38,10 @@ class DriverCardFormService
         if ($drivers instanceof Driver) {
             $contact = $drivers->contact;
 
-            return 'Check-je-papieren-' . Str::slug(trim(($contact?->first_name ?? '') . ' ' . ($contact?->last_name ?? '')) ?: 'chauffeur') . '.pdf';
+            return 'Chauffeurskaart-' . Str::slug(trim(($contact?->first_name ?? '') . ' ' . ($contact?->last_name ?? '')) ?: 'chauffeur') . '.pdf';
         }
 
-        return 'Check-je-papieren-' . Carbon::today()->format('Y-m-d') . '.pdf';
+        return 'Chauffeurskaarten-' . Carbon::today()->format('Y-m-d') . '.pdf';
     }
 
     /**
@@ -56,6 +56,9 @@ class DriverCardFormService
 
         $licenseCertificate = $rows['rijbewijs']['certificate'] ?? null;
         $code95 = $rows['code_95']['code95'] ?? null;
+
+        $na = $this->cards->notApplicableFields($driver);
+        $missing = $this->cards->missing($driver);
 
         $documents = $rows->map(function ($row) {
             $certificate = $row['certificate'];
@@ -73,7 +76,21 @@ class DriverCardFormService
             ];
         });
 
+        $trainings = $driver->certificates
+            ->flatMap(fn ($certificate) => $certificate->code95Courses)
+            ->sortBy('course_date')
+            ->map(fn ($course) => [
+                'date' => $course->course_date?->format('d-m-Y'),
+                'name' => $course->name,
+                'code95' => $course->is_code95 === false ? 'geen Code 95' : $course->hours . ' uur Code 95',
+            ])
+            ->values();
+
         return [
+            'na' => $na->keys()->all(),
+            'missing' => $missing,
+            'optional' => $this->optionalGaps($driver, $na, $licenseCertificate),
+            'trainings' => $trainings,
             'company' => $driver->company?->name,
             'name' => trim(($contact?->first_name ?? '') . ' ' . ($contact?->last_name ?? '')),
             'first_name' => $contact?->first_name,
@@ -89,10 +106,41 @@ class DriverCardFormService
             'license_categories' => $licenseCertificate?->getMetaValue('license_categories'),
             'pass_number' => $driver->driver_pass_number,
             'code95_hours' => $code95 && $code95['openingHours'] > 0 ? (string) $code95['openingHours'] : null,
+            'code95_practice_hours' => $code95 && $code95['openingPractice'] > 0 ? (string) $code95['openingPractice'] : null,
             'documents' => $documents,
             'date' => Carbon::today()->format('d-m-Y'),
             'reply_to' => config('academy.mail.reply_to'),
         ];
+    }
+
+    /**
+     * Empty fields and documents that do not block the card ("AANVULLEN").
+     *
+     * @return string[]
+     */
+    protected function optionalGaps(Driver $driver, Collection $na, $licenseCertificate): array
+    {
+        $contact = $driver->contact;
+        $values = [
+            'function' => $driver->function,
+            'email' => $contact?->email,
+            'phone' => $contact?->phone,
+            'street' => $driver->street,
+            'zipcode' => $driver->zipcode,
+            'city' => $driver->city,
+            'cbr_customer_number' => $driver->cbr_customer_number,
+            'driver_license_id' => $contact?->driver_license_id,
+            'license_categories' => $licenseCertificate?->getMetaValue('license_categories'),
+            'driver_pass_number' => $driver->driver_pass_number,
+        ];
+
+        return collect($values)
+            ->filter(fn ($value, $field) => empty($value) && !$na->has($field))
+            ->keys()
+            ->map(fn ($field) => DriverCardService::NA_FIELDS[$field])
+            ->merge($this->cards->toFillIn($driver))
+            ->values()
+            ->all();
     }
 
     /**

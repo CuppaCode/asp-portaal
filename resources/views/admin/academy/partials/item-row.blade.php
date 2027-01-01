@@ -52,7 +52,7 @@
                 @endif
             @endif
             @if($isNa)
-                n.v.t.@if($entry['auto_na']): automatisch bepaald @elseif($item->not_applicable_reason): {{ $item->not_applicable_reason }}@endif
+                n.v.t.@if($entry['auto_na']): automatisch bepaald @elseif($item->not_applicable_reason): {{ $item->not_applicable_reason }}@if($item->not_applicable_at) op {{ $item->not_applicable_at->format('d-m-Y H:i') }}@endif @endif
             @endif
         </div>
     </div>

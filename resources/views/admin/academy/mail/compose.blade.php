@@ -95,9 +95,9 @@
                         <input class="form-check-input" type="checkbox" name="attach_form" id="attach_form" value="1" checked>
                         <label class="form-check-label" for="attach_form">
                             @if($attachForm === 'driver')
-                                Formulier 'Check je papieren' als bijlage, ingevuld met de gegevens van de chauffeur (per chauffeur een eigen formulier)
+                                De eigen chauffeurskaart als pdf-bijlage (per chauffeur)@if($template->code === 'M2'): bij M2 altijd @endif
                             @else
-                                Formulier 'Check je papieren' als bijlage voor de chauffeurs zonder e-mail (een pagina per chauffeur)
+                                De chauffeurskaarten als pdf-bijlage voor de chauffeurs zonder e-mail (een pagina per chauffeur)
                             @endif
                         </label>
                     </div>
